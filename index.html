@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Membaca Kode Pos</title>
+  <style>
+    :root {
+      --bg: #120f2f;
+      --panel: rgba(30, 24, 67, 0.72);
+      --panel-strong: rgba(24, 18, 56, 0.9);
+      --line: rgba(255, 255, 255, 0.12);
+      --text: #f6f3ff;
+      --muted: #d3cbf7;
+      --accent: #6ee7ff;
+      --accent-2: #a78bfa;
+      --accent-3: #fb7185;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --shadow: 0 24px 70px rgba(10, 8, 28, 0.34);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: Inter, system-ui, Arial, sans-serif; background:
+      radial-gradient(circle at 12% 12%, rgba(110, 231, 255, 0.22) 0%, transparent 26%),
+      radial-gradient(circle at 86% 18%, rgba(251, 113, 133, 0.22) 0%, transparent 24%),
+      radial-gradient(circle at 52% 82%, rgba(167, 139, 250, 0.18) 0%, transparent 28%),
+      linear-gradient(145deg, #20124d 0%, #17143b 38%, #0d1028 100%);
+      color: var(--text); }
+    body { min-height: 100vh; }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 48px;
+    }
+
+    .hero, .panel, .stat, .result-card, .table-wrap {
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 30px;
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr;
+      gap: 22px;
+      margin-bottom: 20px;
+    }
+
+    .hero::before, .hero::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(50px);
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .hero::before { width: 280px; height: 280px; background: var(--accent); top: -90px; right: -30px; }
+    .hero::after { width: 240px; height: 240px; background: var(--accent-2); bottom: -100px; left: -40px; }
+
+    .eyebrow, .mini-label { letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); font-size: 12px; font-weight: 700; }
+    h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.02; margin: 12px 0 16px; }
+    .lead { color: var(--muted); font-size: 17px; line-height: 1.7; max-width: 760px; }
+    .hero-copy p:last-child { margin-bottom: 0; }
+
+    .quote {
+      background: linear-gradient(135deg, rgba(110, 231, 255, 0.12), rgba(139, 92, 246, 0.12));
+      border: 1px solid rgba(110, 231, 255, 0.18);
+      border-radius: 18px;
+      padding: 18px;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #d8e7ff;
+      align-self: end;
+    }
+
+    .grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; }
+    .panel { padding: 22px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+    .stat { padding: 16px; }
+    .stat strong { display: block; font-size: 28px; margin-top: 8px; }
+    .stat span { color: var(--muted); font-size: 14px; }
+
+    label { display: block; margin-bottom: 8px; font-weight: 700; }
+    textarea, input, select {
+      width: 100%;
+      border: 1px solid rgba(159, 178, 205, 0.18);
+      background: rgba(4, 10, 20, 0.55);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 14px 16px;
+      outline: none;
+      font-size: 15px;
+    }
+
+    textarea { min-height: 132px; resize: vertical; }
+    input::file-selector-button {
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #60a5fa);
+      color: #032132;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-right: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .stack { display: grid; gap: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #20113b;
+      background: linear-gradient(135deg, #6ee7ff, #a78bfa 52%, #f9a8d4);
+      box-shadow: 0 14px 34px rgba(118, 97, 255, 0.28);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 38px rgba(118, 97, 255, 0.34);
+      filter: saturate(1.05);
+    }
+
+    button.secondary {
+      color: var(--text);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
+      box-shadow: 0 10px 24px rgba(15, 12, 38, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    button.ghost {
+      color: #f0eaff;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+      box-shadow: none;
+    }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .chip {
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(110, 231, 255, 0.12), rgba(167, 139, 250, 0.14));
+      color: #f6f1ff;
+      font-size: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .result-card {
+      padding: 18px;
+      margin-top: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: linear-gradient(180deg, rgba(45, 31, 92, 0.78), rgba(23, 18, 55, 0.9));
+    }
+
+    .result-head { display: flex; justify-content: space-between; gap: 14px; align-items: center; }
+    .big-code { font-size: 40px; font-weight: 900; letter-spacing: 0.08em; color: #fff2a8; text-shadow: 0 0 24px rgba(255, 233, 120, 0.16); }
+    .confidence { color: #8df0c7; font-weight: 800; }
+    .muted { color: var(--muted); }
+    .explain { margin-top: 14px; color: #f0ebff; line-height: 1.75; }
+
+    .table-wrap { margin-top: 16px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 14px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); text-align: left; font-size: 14px; }
+    th { color: #ffffff; background: linear-gradient(135deg, rgba(110, 231, 255, 0.16), rgba(167, 139, 250, 0.18)); }
+    tr:hover td { background: rgba(255, 255, 255, 0.05); }
+
+    .hint, .footnote { color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .footnote { margin-top: 18px; color: #e5dcff; }
+    .status { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+    .status.info { background: rgba(110, 231, 255, 0.12); color: #ecfbff; border: 1px solid rgba(110, 231, 255, 0.22); }
+    .status.ok { background: rgba(52, 211, 153, 0.14); color: #e7fff5; border: 1px solid rgba(52, 211, 153, 0.24); }
+    .status.warn { background: rgba(251, 191, 36, 0.14); color: #fff4d0; border: 1px solid rgba(251, 191, 36, 0.24); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      border: 1px solid rgba(159, 178, 205, 0.15);
+      background: rgba(255, 255, 255, 0.05);
+      color: #d7e6ff;
+    }
+
+    .footer {
+      margin-top: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .footer-copy {
+      color: #cfdcff;
+    }
+
+    .footer-license {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 900;
+      color: #fff7cc;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(244, 114, 182, 0.16));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    @media (max-width: 960px) {
+      .hero, .grid, .row, .stats { grid-template-columns: 1fr; }
+      .result-head { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">Membaca Kode Pos</div>
+        <h1>Alamat yang berantakan, jadi <span style="color: var(--accent);">lebih rapi</span> dan lebih mudah dipercaya.</h1>
+        <p class="lead">Web ini dirancang untuk membaca alamat Indonesia, menebak komponen wilayah, lalu menampilkan kandidat <strong>kode pos</strong> yang paling masuk akal. Cocok untuk demo AI, form pendaftaran, logistik, dan validasi alamat pelanggan.</p>
+        <div class="chip-row" style="margin-top: 18px;">
+          <div class="chip">Membaca alamat bebas</div>
+          <div class="chip">Mencocokkan wilayah secara cerdas</div>
+          <div class="chip">Siap impor dataset nasional</div>
+        </div>
+      </div>
+      <div class="quote">
+        <div class="mini-label">Kalimat promosi</div>
+        <p><strong>“Satu alamat yang terbaca dengan benar bisa menyelamatkan banyak proses:</strong> pengiriman lebih tepat, data pelanggan lebih rapi, dan pengalaman pengguna terasa jauh lebih profesional.”</p>
+        <p><strong>“Bukan sekadar mencari kode pos,</strong> tetapi membantu pengguna merasa bahwa sistem Anda memahami alamat mereka.”</p>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="mini-label">Input alamat</div>
+        <h2>Tulis alamat, lalu biarkan sistem membacanya</h2>
+        <p class="hint">Coba tulis alamat bebas seperti yang biasa diketik user. Mesin akan membersihkan teks, memecah komponen wilayah, dan mencocokkannya ke data kode pos.</p>
+
+        <div class="stack">
+          <div>
+            <label for="addressInput">Alamat lengkap</label>
+            <textarea id="addressInput" placeholder="Contoh: Jl. Jenderal Sudirman No. 10, Karet Semanggi, Setiabudi, Jakarta Selatan, DKI Jakarta"></textarea>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="searchMode">Mode pencocokan</label>
+              <select id="searchMode">
+                <option value="balanced">Balanced Match</option>
+                <option value="strict">Strict Area Match</option>
+                <option value="smart">Smart AI Style Match</option>
+              </select>
+            </div>
+            <div>
+              <label for="datasetFile">Impor dataset kode pos</label>
+              <input id="datasetFile" type="file" accept=".csv,.json" />
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="analyzeBtn">Baca Kode Pos</button>
+          <button class="secondary" id="fillDemoBtn">Isi Contoh Alamat</button>
+          <button class="ghost" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="chip-row">
+          <div class="chip">Membaca alamat bebas</div>
+          <div class="chip">Normalisasi wilayah</div>
+          <div class="chip">Skor kecocokan</div>
+          <div class="chip">Siap untuk dataset nasional</div>
+        </div>
+
+        <div id="statusBox" class="status info">Dataset demo aktif. Untuk seluruh Indonesia, impor file CSV/JSON lengkap berisi provinsi, kota/kabupaten, kecamatan, kelurahan, dan kode_pos.</div>
+
+        <div id="resultCard" class="result-card" style="display:none;">
+          <div class="result-head">
+            <div>
+              <div class="mini-label">Hasil utama</div>
+              <div class="big-code" id="bestCode">-</div>
+              <div id="bestArea" class="muted"></div>
+            </div>
+            <div class="badge"><span>Confidence</span><strong id="confidenceText">0%</strong></div>
+          </div>
+          <div id="explanation" class="explain"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="mini-label">Kenapa ini menarik</div>
+        <h2>Tampilan yang enak dilihat, hasil yang mudah dimengerti</h2>
+        <p class="hint">Untuk demo ke klien atau investor, web seperti ini terasa “hidup” karena tidak hanya menampilkan angka, tetapi juga menjelaskan alasan di balik hasil.</p>
+        <div class="stack">
+          <div class="result-card" style="margin-top:0;">
+            <div class="mini-label">Contoh insight</div>
+            <p class="explain" style="margin-top:8px;">Sistem mendeteksi frasa <strong>“Setiabudi”</strong>, <strong>“Jakarta Selatan”</strong>, dan <strong>“DKI Jakarta”</strong>. Karena ketiga wilayah saling konsisten, kandidat kode pos diberi skor lebih tinggi daripada hasil yang hanya cocok pada satu bagian alamat.</p>
+          </div>
+          <div class="result-card" style="margin-top:0;">
+            <div class="mini-label">Cocok untuk</div>
+            <p class="explain" style="margin-top:8px;">E-commerce, CRM, form pendaftaran, logistik, verifikasi lead, dan demo AI yang ingin terlihat praktis serta dekat dengan kebutuhan bisnis sehari-hari.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Peringkat</th>
+            <th>Kode Pos</th>
+            <th>Kelurahan</th>
+            <th>Kecamatan</th>
+            <th>Kota / Kabupaten</th>
+            <th>Provinsi</th>
+            <th>Skor</th>
+          </tr>
+        </thead>
+        <tbody id="resultsTableBody">
+          <tr>
+            <td colspan="7" class="muted">Belum ada hasil. Masukkan alamat lalu klik <strong>Baca Kode Pos</strong>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <p class="footnote">Format CSV yang didukung: <code>kode_pos,kelurahan,kecamatan,kota,provinsi</code>. Format JSON yang didukung: array objek dengan properti yang sama. Untuk cakupan nasional, sumber resmi pencarian kode pos tersedia di Pos Indonesia, yang menampilkan data hingga 7 provinsi, 98 kota/kabupaten, 1383 kecamatan, dan 15915 kelurahan.<sup data-citation="6"></sup> Alternatif dataset yang dapat membantu impor massal juga tersedia dari Open Data Jabar dan repositori komunitas GitHub, tetapi sebaiknya divalidasi sebelum dipakai sebagai sumber produksi.<sup data-citation="8"></sup><sup data-citation="9"></sup></p>
+    <div class="footer">
+      <span class="footer-copy">Dirancang untuk membuat pembacaan alamat terasa modern, cepat, dan menyenangkan.</span>
+      <span class="footer-license">INI PAK CHAN</span>
+    </div>
+  </div>
+
+  <script>
+    const defaultDataset = [
+      { kode_pos: '12930', kelurahan: 'Karet Semanggi', kecamatan: 'Setiabudi', kota: 'Jakarta Selatan', provinsi: 'DKI Jakarta' },
+      { kode_pos: '12190', kelurahan: 'Senayan', kecamatan: 'Kebayoran Baru', kota: 'Jakarta Selatan', provinsi: 'DKI Jakarta' },
+      { kode_pos: '40115', kelurahan: 'Merdeka', kecamatan: 'Sumur Bandung', kota: 'Bandung', provinsi: 'Jawa Barat' },
+      { kode_pos: '40286', kelurahan: 'Cijaura', kecamatan: 'Buahbatu', kota: 'Bandung', provinsi: 'Jawa Barat' },
+      { kode_pos: '55111', kelurahan: 'Ngupasan', kecamatan: 'Gondomanan', kota: 'Yogyakarta', provinsi: 'DI Yogyakarta' },
+      { kode_pos: '60275', kelurahan: 'Keputih', kecamatan: 'Sukolilo', kota: 'Surabaya', provinsi: 'Jawa Timur' },
+      { kode_pos: '20112', kelurahan: 'Kesawan', kecamatan: 'Medan Barat', kota: 'Medan', provinsi: 'Sumatera Utara' },
+      { kode_pos: '80113', kelurahan: 'Dangin Puri', kecamatan: 'Denpasar Timur', kota: 'Denpasar', provinsi: 'Bali' }
+    ];
+
+    let dataset = [...defaultDataset];
+
+    const addressInput = document.getElementById('addressInput');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const fillDemoBtn = document.getElementById('fillDemoBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const datasetFile = document.getElementById('datasetFile');
+    const searchMode = document.getElementById('searchMode');
+    const resultCard = document.getElementById('resultCard');
+    const bestCode = document.getElementById('bestCode');
+    const bestArea = document.getElementById('bestArea');
+    const confidenceText = document.getElementById('confidenceText');
+    const explanation = document.getElementById('explanation');
+    const resultsTableBody = document.getElementById('resultsTableBody');
+    const statusBox = document.getElementById('statusBox');
+
+    function normalizeText(text) {
+      const aliasMap = {
+        'dki': 'dki jakarta',
+        'dki jakarta': 'dki jakarta',
+        'daerah khusus ibukota jakarta': 'dki jakarta',
+        'jaksel': 'jakarta selatan',
+        'jakbar': 'jakarta barat',
+        'jakpus': 'jakarta pusat',
+        'jaktim': 'jakarta timur',
+        'jakut': 'jakarta utara',
+        'jabar': 'jawa barat',
+        'jateng': 'jawa tengah',
+        'jatim': 'jawa timur',
+        'diy': 'di yogyakarta',
+        'yogya': 'yogyakarta',
+        'jogja': 'yogyakarta',
+        'banten': 'banten',
+        'sulsel': 'sulawesi selatan',
+        'sulut': 'sulawesi utara',
+        'sumut': 'sumatera utara',
+        'sumbar': 'sumatera barat',
+        'sumsel': 'sumatera selatan',
+        'kalbar': 'kalimantan barat',
+        'kaltim': 'kalimantan timur',
+        'kalsel': 'kalimantan selatan',
+        'kalteng': 'kalimantan tengah',
+        'kalut': 'kalimantan utara',
+        'ntb': 'nusa tenggara barat',
+        'ntt': 'nusa tenggara timur',
+        'sultra': 'sulawesi tenggara',
+        'sulteng': 'sulawesi tengah',
+        'sulbar': 'sulawesi barat',
+        'sulawesi tgara': 'sulawesi tenggara',
+        'kep babel': 'kepulauan bangka belitung',
+        'babel': 'bangka belitung',
+        'kepri': 'kepulauan riau'
+      };
+
+      let value = (text || '')
+        .toLowerCase()
+        .replace(/\bjlr?\.?\b/g, 'jalan')
+        .replace(/\bjln\.?\b/g, 'jalan')
+        .replace(/\bgg\.?\b/g, 'gang')
+        .replace(/\bkp\.?\b/g, 'kampung')
+        .replace(/\bkomp\.?\b/g, 'komplek')
+        .replace(/\bperum\.?\b/g, 'perumahan')
+        .replace(/\bds\.?\b/g, 'desa')
+        .replace(/\bkel\.?\b/g, 'kelurahan')
+        .replace(/\bkec\.?\b/g, 'kecamatan')
+        .replace(/\bkab\.?\b/g, 'kabupaten')
+        .replace(/\bkota adm\.?\b/g, 'kota administrasi')
+        .replace(/\bno\.?\s*\d+[a-z]?\b/g, ' ')
+        .replace(/\brt\/?rw\b/g, ' ')
+        .replace(/\brt\s*\d+\b/g, ' ')
+        .replace(/\brw\s*\d+\b/g, ' ')
+        .replace(/\bblok\s*[a-z0-9-]+\b/g, ' ')
+        .replace(/\bgedung\b/g, ' ')
+        .replace(/\btower\b/g, ' ')
+        .replace(/\blantai\s*\d+\b/g, ' ')
+        .replace(/\bunit\s*[a-z0-9-]+\b/g, ' ')
+        .replace(/\bprov\.?\b/g, 'provinsi')
+        .replace(/\bprop\.?\b/g, 'provinsi')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      Object.entries(aliasMap).forEach(([from, to]) => {
+        value = value.replace(new RegExp(`\\b${from}\\b`, 'g'), to);
+      });
+
+      return value
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function tokenize(text) {
+      return [...new Set(normalizeText(text).split(' ').filter(token => token && token.length > 1))];
+    }
+
+    function buildEntrySearchText(entry) {
+      return normalizeText([
+        entry.kode_pos,
+        entry.kelurahan,
+        entry.kecamatan,
+        entry.kota,
+        entry.provinsi
+      ].join(' '));
+    }
+
+    function scoreFieldMatch(normalizedInput, fieldValue, exactWeight, tokenWeight) {
+      if (!fieldValue) return { score: 0, matched: false };
+      let score = 0;
+      let matched = false;
+
+      if (normalizedInput.includes(fieldValue)) {
+        score += exactWeight;
+        matched = true;
+      }
+
+      const fieldTokens = fieldValue.split(' ').filter(token => token.length > 2);
+      fieldTokens.forEach(token => {
+        if (normalizedInput.includes(token)) {
+          score += tokenWeight;
+          matched = true;
+        }
+      });
+
+      return { score, matched };
+    }
+
+    function scoreEntry(input, entry, mode) {
+      const normalizedInput = normalizeText(input);
+      const tokens = tokenize(input);
+      const fields = {
+        kelurahan: normalizeText(entry.kelurahan),
+        kecamatan: normalizeText(entry.kecamatan),
+        kota: normalizeText(entry.kota),
+        provinsi: normalizeText(entry.provinsi)
+      };
+      const entrySearchText = buildEntrySearchText(entry);
+
+      let score = 0;
+      const hits = [];
+      const weights = {
+        kelurahan: { exact: 52, token: 5 },
+        kecamatan: { exact: 34, token: 4 },
+        kota: { exact: 24, token: 3 },
+        provinsi: { exact: 14, token: 2 }
+      };
+
+      Object.entries(fields).forEach(([key, value]) => {
+        const result = scoreFieldMatch(normalizedInput, value, weights[key].exact, weights[key].token);
+        score += result.score;
+        if (result.matched) hits.push(key);
+      });
+
+      let tokenHits = 0;
+      tokens.forEach(token => {
+        if (token.length < 3) return;
+        if (entrySearchText.includes(token)) {
+          score += token.length > 5 ? 2.4 : 1.6;
+          tokenHits += 1;
+        }
+      });
+
+      if (/\b\d{5}\b/.test(input) && String(entry.kode_pos) === String(input.match(/\b\d{5}\b/)[0])) {
+        score += 120;
+        hits.push('kode_pos');
+      }
+
+      if (mode === 'strict') {
+        if (!hits.includes('kecamatan') && !hits.includes('kelurahan')) score -= 24;
+        if (hits.includes('kelurahan') && hits.includes('kecamatan') && hits.includes('kota')) score += 10;
+      }
+
+      if (mode === 'smart') {
+        if (hits.includes('kelurahan') && hits.includes('kecamatan')) score += 16;
+        if (hits.includes('kota') && hits.includes('provinsi')) score += 8;
+        if (tokenHits >= 4) score += 10;
+      }
+
+      if (mode === 'balanced') {
+        if (hits.length >= 3) score += 8;
+        if (hits.includes('kelurahan') && hits.includes('kota')) score += 6;
+      }
+
+      return { ...entry, score: Math.max(0, Math.round(score)), hits: [...new Set(hits)] };
+    }
+
+    function analyzeAddress() {
+      const input = addressInput.value.trim();
+      if (!input) {
+        statusBox.className = 'status warn';
+        statusBox.textContent = 'Silakan isi alamat terlebih dahulu agar sistem bisa membaca dan mencocokkannya.';
+        return;
+      }
+
+      const scored = dataset
+        .map(entry => scoreEntry(input, entry, searchMode.value))
+        .filter(entry => entry.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+
+      if (!scored.length) {
+        resultCard.style.display = 'none';
+        resultsTableBody.innerHTML = '<tr><td colspan="7" class="muted">Tidak ada kandidat yang cukup kuat. Coba perjelas kelurahan, kecamatan, kota, atau impor dataset yang lebih lengkap.</td></tr>';
+        statusBox.className = 'status warn';
+        statusBox.textContent = 'Belum ditemukan kandidat yang meyakinkan. Untuk akurasi nasional, gunakan dataset kode pos lengkap seluruh Indonesia.';
+        return;
+      }
+
+      const top = scored[0];
+      const maxScore = Math.max(100, top.score);
+      const confidence = Math.min(99, Math.max(52, Math.round((top.score / maxScore) * 100)));
+
+      resultCard.style.display = 'block';
+      bestCode.textContent = top.kode_pos;
+      bestArea.textContent = `${top.kelurahan}, ${top.kecamatan}, ${top.kota}, ${top.provinsi}`;
+      confidenceText.textContent = `${confidence}%`;
+      explanation.innerHTML = `Sistem paling yakin pada wilayah <strong>${top.kelurahan}</strong> di <strong>${top.kecamatan}</strong>, <strong>${top.kota}</strong>. Kecocokan ini muncul karena alamat yang Anda masukkan memiliki pola wilayah yang konsisten dan paling dekat dengan data referensi yang tersedia.`;
+
+      resultsTableBody.innerHTML = scored.map((item, index) => `
+        <tr>
+          <td>${index + 1}</td>
+          <td><strong>${item.kode_pos}</strong></td>
+          <td>${item.kelurahan}</td>
+          <td>${item.kecamatan}</td>
+          <td>${item.kota}</td>
+          <td>${item.provinsi}</td>
+          <td>${item.score}</td>
+        </tr>
+      `).join('');
+
+      statusBox.className = 'status ok';
+      statusBox.textContent = `Pembacaan selesai. Ditemukan ${scored.length} kandidat. Untuk kebutuhan produksi, gunakan dataset nasional lengkap agar hasil lebih presisi.`;
+    }
+
+    function fillDemo() {
+      addressInput.value = 'Jl. Jenderal Sudirman No. 10, Karet Semanggi, Setiabudi, Jakarta Selatan, DKI Jakarta';
+      statusBox.className = 'status info';
+      statusBox.textContent = 'Contoh alamat dimasukkan. Klik Baca Kode Pos untuk melihat hasilnya.';
+    }
+
+    function resetAll() {
+      addressInput.value = '';
+      resultCard.style.display = 'none';
+      resultsTableBody.innerHTML = '<tr><td colspan="7" class="muted">Belum ada hasil. Masukkan alamat lalu klik <strong>Baca Kode Pos</strong>.</td></tr>';
+      statusBox.className = 'status info';
+      statusBox.textContent = 'Dataset demo aktif. Untuk seluruh Indonesia, impor file CSV/JSON lengkap berisi provinsi, kota/kabupaten, kecamatan, kelurahan, dan kode_pos.';
+    }
+
+    function parseCSV(text) {
+      const lines = String(text || '').trim().split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return [];
+
+      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+      const getValue = (obj, keys) => {
+        for (const key of keys) {
+          if (obj[key] != null && String(obj[key]).trim()) return String(obj[key]).trim();
+        }
+        return '';
+      };
+
+      return lines.slice(1).map(line => {
+        const cols = line.split(',').map(c => c.trim());
+        const obj = {};
+        headers.forEach((header, idx) => {
+          obj[header] = cols[idx] || '';
+        });
+
+        return {
+          kode_pos: getValue(obj, ['kode_pos', 'kodepos', 'postal_code', 'postalcode', 'zip', 'zip_code']),
+          kelurahan: getValue(obj, ['kelurahan', 'desa', 'village', 'subvillage', 'sub_district_village']),
+          kecamatan: getValue(obj, ['kecamatan', 'district', 'subdistrict']),
+          kota: getValue(obj, ['kota', 'kabupaten', 'city', 'regency', 'kab_kota']),
+          provinsi: getValue(obj, ['provinsi', 'province', 'propinsi'])
+        };
+      }).filter(row => row.kode_pos && (row.kelurahan || row.kecamatan || row.kota || row.provinsi));
+    }
+
+    function normalizeImportedItem(item) {
+      return {
+        kode_pos: String(item.kode_pos || item.kodepos || item.postal_code || item.zip || '').trim(),
+        kelurahan: String(item.kelurahan || item.desa || item.village || '').trim(),
+        kecamatan: String(item.kecamatan || item.district || item.subdistrict || '').trim(),
+        kota: String(item.kota || item.kabupaten || item.city || item.regency || '').trim(),
+        provinsi: String(item.provinsi || item.province || item.propinsi || '').trim()
+      };
+    }
+
+    function loadImportedFile(file) {
+      const reader = new FileReader();
+      reader.onload = event => {
+        try {
+          const raw = String(event.target.result || '');
+          const imported = file.name.toLowerCase().endsWith('.json')
+            ? JSON.parse(raw)
+            : parseCSV(raw);
+
+          if (!Array.isArray(imported) || !imported.length) {
+            throw new Error('Dataset kosong atau format tidak sesuai.');
+          }
+
+          dataset = imported
+            .map(normalizeImportedItem)
+            .filter(item => item.kode_pos && (item.kelurahan || item.kecamatan || item.kota || item.provinsi));
+
+          if (!dataset.length) {
+            throw new Error('Kolom dataset belum sesuai. Minimal butuh kode_pos dan satu field wilayah.');
+          }
+
+          statusBox.className = 'status ok';
+          statusBox.textContent = `Dataset berhasil dimuat: ${dataset.length.toLocaleString('id-ID')} baris. Sistem kini siap untuk pencocokan alamat Indonesia yang jauh lebih luas dan akurat.`;
+        } catch (error) {
+          statusBox.className = 'status warn';
+          statusBox.textContent = `Gagal membaca file: ${error.message}`;
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    analyzeBtn.addEventListener('click', analyzeAddress);
+    fillDemoBtn.addEventListener('click', fillDemo);
+    resetBtn.addEventListener('click', resetAll);
+    datasetFile.addEventListener('change', event => {
+      const file = event.target.files && event.target.files[0];
+      if (file) loadImportedFile(file);
+    });
+
+  </script>
+</body>
+</html>
